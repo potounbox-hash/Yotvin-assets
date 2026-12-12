@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Relais – votre téléphone devient caméra TV</title>
+<meta name="claude:search" content="Application de diffusion vidéo en direct : un téléphone scanne un QR code et devient caméra de télévision, le PC fait la régie (musique de fond, voix off synthétique, incrustations) et diffuse vers des spectateurs qui peuvent enregistrer le direct en MP4. Aussi appelée régie vidéo WebRTC, caméra IP smartphone, live streaming maison.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#e4e8ff;--ink:#0d0b2e;--card:#fff;--mut:#4a4770;--acc:#ff3d7f;--sun:#ffd23f;--mint:#19d3a2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0b2e;--ink:#f1f0ff;--card:#1a1748;--mut:#a9a6d6}}
+:root[data-theme="dark"]{--bg:#0d0b2e;--ink:#f1f0ff;--card:#1a1748;--mut:#a9a6d6}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px 50px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;padding:20px 0}
+.logo i{width:26px;height:26px;background:var(--acc);border-radius:50%;border:3px solid var(--ink);box-shadow:8px 0 0 -3px var(--sun)}
+h1{font-weight:800;font-size:clamp(34px,7vw,84px);line-height:.95;letter-spacing:-.04em;margin:10px 0 16px;max-width:14ch}
+h2{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
+.lead{max-width:56ch;color:var(--mut);font-size:19px;margin:0 0 28px}
+.grid{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:860px){.grid{grid-template-columns:1fr 1fr}.grid.w{grid-template-columns:1.6fr 1fr}}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:20px}
+.card.s{background:var(--sun);color:#0d0b2e}.card.m{background:var(--mint);color:#0d0b2e}
+.stage{border:3px solid var(--ink);border-radius:22px;box-shadow:8px 8px 0 var(--ink);overflow:hidden;background:#000;line-height:0}
+.stage video,.stage canvas{width:100%;height:auto;display:block;background:#000;aspect-ratio:16/9}
+.btn{font:700 16px/1 inherit;font-family:inherit;border:3px solid var(--ink);background:var(--acc);color:#0d0b2e;padding:14px 20px;border-radius:14px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;transition:transform .12s,box-shadow .12s;margin:4px 8px 4px 0}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--ink)}.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.btn.alt{background:var(--sun)}.btn.g{background:var(--card);color:var(--ink)}.btn.rec{background:#ff2b2b;color:#fff}
+:focus-visible{outline:4px solid var(--mint);outline-offset:3px}
+label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:15px;margin:0 0 12px}
+input,textarea,select{font:600 16px inherit;font-family:inherit;border:3px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;width:100%}
+input[type=range]{padding:0;accent-color:var(--acc)}
+.pill{display:inline-block;border:3px solid var(--ink);border-radius:999px;padding:5px 14px;font-weight:600;font-size:15px;margin:0 8px 10px 0;background:var(--card)}
+.pill.ok{background:var(--mint);color:#0d0b2e}
+.qr{display:flex;gap:14px;align-items:center;margin-bottom:14px}.qr div.q{background:#fff;padding:8px;border:3px solid var(--ink);border-radius:12px;line-height:0}
+.qr small{word-break:break-all;color:var(--mut);font-size:13px}
+.note{color:var(--mut);font-size:15px;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="logo"><i></i>Relais</div>
+
+<main id="home">
+ <h1>Votre téléphone devient une caméra de télé.</h1>
+ <p class="lead">Le PC fait la régie : il reçoit l'image du téléphone, ajoute musique et voix off, puis diffuse en direct. Un autre écran regarde et peut enregistrer.</p>
+ <div class="grid">
+  <div class="card s"><h2>Je diffuse depuis le PC</h2><p>Crée un plateau et affiche le QR code à scanner avec le téléphone.</p><button class="btn" id="goHost" type="button">Créer un plateau</button></div>
+  <div class="card m"><h2>Je regarde</h2><label>Code du plateau<input id="code" maxlength="12" autocomplete="off"></label><button class="btn alt" id="goView" type="button">Regarder le direct</button></div>
+ </div>
+ <p class="note" id="err" hidden></p>
+</main>
+
+<section id="host" hidden>
+ <span class="pill" id="hCam">Téléphone : en attente</span><span class="pill" id="hViews">0 spectateur</span><span class="pill" id="hRec" hidden>Enregistrement…</span>
+ <div class="grid w">
+  <div><div class="stage"><canvas id="out" width="1280" height="720"></canvas></div>
+   <p class="note">Ce que voient les spectateurs. Le son du téléphone et la musique sont mixés dans le direct.</p></div>
+  <div class="card"><h2>Connecter</h2>
+   <div class="qr"><div class="q" id="qCam"></div><div><b>Téléphone</b><br><small id="lCam"></small></div></div>
+   <div class="qr"><div class="q" id="qView"></div><div><b>Spectateurs</b><br><small id="lView"></small></div></div>
+  </div>
+ </div>
+ <div class="grid" style="margin-top:14px">
+  <div class="card"><h2>Habillage</h2>
+   <label>Nom de la chaîne<input id="oBug" value="Relais TV" maxlength="20"></label>
+   <label>Titre à l'écran<input id="oTitle" placeholder="Laisser vide pour masquer" maxlength="40"></label>
+   <button class="btn g" id="hostRec" type="button">Enregistrer le direct</button>
+  </div>
+  <div class="card"><h2>Son</h2>
+   <label>Musique de fond (fichier audio)<input id="music" type="file" accept="audio/*"></label>
+   <label>Volume musique<input id="vMus" type="range" min="0" max="1" step=".01" value=".35"></label>
+   <label>Volume micro du téléphone<input id="vMic" type="range" min="0" max="1" step=".01" value="1"></label>
+   <button class="btn g" id="musTog" type="button">Pause / lecture</button>
+  </div>
+  <div class="card" style="grid-column:1/-1"><h2>Voix off</h2>
+   <label>Texte à dire<textarea id="tts" rows="3" maxlength="400">Bonjour, bienvenue dans ce direct.</textarea></label>
+   <label>Voix<select id="voice"></select></label>
+   <button class="btn" id="say" type="button">Dire à l'antenne</button>
+   <p class="note">La voix est synthétisée par le navigateur de chaque appareil : les spectateurs l'entendent en direct, mais elle n'entre pas dans leur enregistrement MP4. La musique, elle, est dans le flux.</p>
+  </div>
+ </div>
+</section>
+
+<section id="cam" hidden>
+ <h1>Caméra prête.</h1>
+ <p class="lead">Ce téléphone envoie son image au PC de régie. Gardez cet écran allumé.</p>
+ <span class="pill" id="cSt">Pas démarré</span>
+ <div class="stage" style="max-width:640px"><video id="cVid" autoplay playsinline muted></video></div>
+ <p><button class="btn" id="cStart" type="button">Démarrer la caméra</button><button class="btn g" id="cFlip" type="button" hidden>Changer de caméra</button></p>
+</section>
+
+<section id="view" hidden>
+ <span class="pill" id="vSt">Pas connecté</span>
+ <div class="stage"><video id="vVid" autoplay playsinline muted></video></div>
+ <p><button class="btn" id="vStart" type="button">Rejoindre le direct</button><button class="btn alt" id="vSound" type="button" hidden>Activer le son et la voix off</button><button class="btn g" id="vRec" type="button" hidden>Enregistrer</button></p>
+ <p class="note" id="vNote"></p>
+</section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]},BASE='https://claude.ai/artifact/BFdrnhRJb6BwxRyDSnMqsQ';
+let R,room,code,pc,applied=false,soundOn=false,lastSay=0;
+const url=()=>BASE||location.href.split('#')[0];
+const show=id=>{['home','host','cam','view'].forEach(x=>$('#'+x).hidden=x!=id)};
+const err=m=>{const e=$('#err');e.hidden=false;e.textContent=m;show('home')};
+const zip=async s=>{const w=new CompressionStream('deflate-raw'),q=w.writable.getWriter();q.write(new TextEncoder().encode(s));q.close();const b=new Uint8Array(await new Response(w.readable).arrayBuffer());let t='';b.forEach(c=>t+=String.fromCharCode(c));return btoa(t)};
+const unzip=async b=>{const d=new DecompressionStream('deflate-raw'),q=d.writable.getWriter();q.write(Uint8Array.from(atob(b),c=>c.charCodeAt(0)));q.close();return new Response(d.readable).text()};
+const gather=p=>new Promise(r=>{if(p.iceGatheringState==='complete')return r();const f=()=>{if(p.iceGatheringState==='complete'){p.removeEventListener('icegatheringstatechange',f);r()}};p.addEventListener('icegatheringstatechange',f);setTimeout(r,3500)});
+const myPeer=()=>room.peers().find(p=>p.isMe&&p.sameTab)?.peer;
+const others=()=>room.peers().filter(p=>!p.isMe);
+
+async function join(c){
+ if(!window.claude||!claude.use){err('Cette page doit être ouverte depuis claude.ai.');return false}
+ R=await claude.use('room');
+ if(!R){err("La connexion en direct n'est pas disponible. Ouvrez la page dans claude.ai, connecté avec un compte autorisé.");return false}
+ code=c;try{room=await R.join('r-'+c)}catch(e){err('Impossible de rejoindre le plateau ('+(e.code||'erreur')+').');return false}
+ history.replaceState(null,'','#'+(location.hash.slice(1).split('-')[0]||'host')+'-'+c);return true}
+
+/* enregistrement côté navigateur */
+let mr,chunks=[];
+function toggleRec(stream,btn,pill){
+ if(mr&&mr.state==='recording'){mr.stop();return}
+ const mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+ chunks=[];mr=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:4e6}:{});
+ mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ mr.onstop=async()=>{const ext=mr.mimeType.includes('mp4')?'mp4':'webm';btn.textContent=btn.dataset.l;if(pill)pill.hidden=true;
+  const d=await claude.use('downloads');const b=new Blob(chunks,{type:mr.mimeType});
+  if(!d){$('#vNote').textContent="L'enregistrement de fichiers n'est pas disponible ici.";return}
+  d.save({filename:'direct-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.'+ext,data:b}).catch(()=>{});
+  if(ext==='webm')($('#vNote')||{}).textContent="Ce navigateur enregistre en WebM. Le MP4 demande Chrome récent ou Safari."};
+ btn.dataset.l=btn.textContent;btn.textContent='Arrêter et enregistrer';if(pill)pill.hidden=false;mr.start(1000)}
+
+/* ---------- RÉGIE (PC) ---------- */
+let ac,dest,micG,musG,out,camStream,vid,ans={},handled={},roles={},pcs={},musicOn=false,musEl,musNode;
+async function startHost(){
+ const c=Math.random().toString(36).slice(2,8);if(!await join(c))return;show('host');
+ ac=new AudioContext();dest=ac.createMediaStreamDestination();micG=ac.createGain();musG=ac.createGain();micG.connect(dest);musG.connect(dest);musG.gain.value=.35;
+ const cv=$('#out'),x=cv.getContext('2d');vid=document.createElement('video');vid.muted=true;vid.playsInline=true;
+ out=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ setInterval(()=>{x.fillStyle='#0d0b2e';x.fillRect(0,0,1280,720);
+  if(vid.videoWidth){const s=Math.max(1280/vid.videoWidth,720/vid.videoHeight),w=vid.videoWidth*s,h=vid.videoHeight*s;x.drawImage(vid,(1280-w)/2,(720-h)/2,w,h)}
+  else{x.fillStyle='#f1f0ff';x.font="700 44px 'Bricolage Grotesque',sans-serif";x.textAlign='center';x.fillText('En attente du téléphone…',640,370)}
+  x.textAlign='left';const bug=$('#oBug').value.toUpperCase(),t=$('#oTitle').value.toUpperCase();
+  const box=(px,py,w,h,col)=>{x.fillStyle='#0d0b2e';x.beginPath();x.roundRect(px+6,py+6,w,h,14);x.fill();x.fillStyle=col;x.beginPath();x.roundRect(px,py,w,h,14);x.fill();x.strokeStyle='#0d0b2e';x.lineWidth=4;x.stroke()};
+  x.font="800 30px 'Bricolage Grotesque',sans-serif";x.textBaseline='middle';
+  if(bug){const w=x.measureText(bug).width+44;box(36,34,w,58,'#ff3d7f');x.fillStyle='#fff';x.fillText(bug,58,64)}
+  box(1280-210,34,174,58,'#fff');x.fillStyle=(Date.now()/600|0)%2?'#ff2b2b':'#7a1515';x.beginPath();x.arc(1280-184,63,10,0,6.3);x.fill();x.fillStyle='#0d0b2e';x.fillText('LIVE',1280-164,64);
+  if(t){x.font="800 44px 'Bricolage Grotesque',sans-serif";const w=x.measureText(t).width+60;box(48,590,w,84,'#0d0b2e');x.fillStyle='#fff';x.fillText(t,78,633)}},33);
+ const link=(r)=>url()+'#'+r+'-'+c;
+ $('#lCam').textContent=link('cam');$('#lView').textContent=link('watch');
+ const qr=(el,t)=>new QRCode($(el),{text:t,width:150,height:150,colorDark:'#0d0b2e',colorLight:'#ffffff'});qr('#qCam',link('cam'));qr('#qView',link('watch'));
+ room.onPeers(ch=>{
+  ch.left.forEach(p=>{pcs[p.peer]?.close();delete pcs[p.peer];delete roles[p.peer];delete handled[p.peer];delete ans[p.peer];upd()});
+  others().forEach(p=>{const o=p.presence.off;if(o&&handled[p.peer]!==o){handled[p.peer]=o;answer(p)}})});
+ room.presence({r:'host'});
+ $('#vMus').oninput=e=>musG.gain.value=+e.target.value;$('#vMic').oninput=e=>micG.gain.value=+e.target.value;
+ $('#music').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!musEl){musEl=new Audio();musEl.loop=true;musNode=ac.createMediaElementSource(musEl);musNode.connect(musG)}musEl.src=URL.createObjectURL(f);ac.resume();musEl.play();musicOn=true};
+ $('#musTog').onclick=()=>{if(!musEl)return;musEl.paused?musEl.play():musEl.pause()};
+ $('#hostRec').onclick=()=>toggleRec(out,$('#hostRec'),$('#hRec'));
+ const vs=$('#voice');const fill=()=>{vs.innerHTML='';speechSynthesis.getVoices().forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v.name+' ('+v.lang+')';if(v.lang.startsWith('fr')&&!vs.querySelector('[selected]')){o.selected=true}vs.appendChild(o)})};fill();speechSynthesis.onvoiceschanged=fill;
+ $('#say').onclick=()=>{const v=speechSynthesis.getVoices()[vs.value],t=$('#tts').value.trim();if(!t)return;
+  const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}const g=musG.gain.value;u.onstart=()=>musG.gain.value=g*.3;u.onend=u.onerror=()=>musG.gain.value=+$('#vMus').value;speechSynthesis.speak(u);
+  room.presence({say:{id:Date.now(),t,l:v?v.lang:'fr-FR'}})}}
+function upd(){const n=Object.keys(roles).filter(k=>roles[k]=='view'&&pcs[k]?.connectionState=='connected').length;$('#hViews').textContent=n+(n>1?' spectateurs':' spectateur');
+ const c=Object.keys(roles).some(k=>roles[k]=='cam'&&pcs[k]?.connectionState=='connected');$('#hCam').textContent='Téléphone : '+(c?'connecté':'en attente');$('#hCam').classList.toggle('ok',c)}
+async function answer(p){
+ const r=p.presence.r,q=new RTCPeerConnection(ICE);pcs[p.peer]?.close();pcs[p.peer]=q;roles[p.peer]=r;
+ if(r=='cam')q.ontrack=e=>{camStream=e.streams[0];vid.srcObject=camStream;vid.play();if(camStream.getAudioTracks().length){ac.resume();ac.createMediaStreamSource(camStream).connect(micG)}};
+ q.onconnectionstatechange=()=>{if(q.connectionState=='connected'){delete ans[p.peer];room.presence({ans:Object.keys(ans).length?ans:null})}upd()};
+ try{await q.setRemoteDescription({type:'offer',sdp:await unzip(p.presence.off)});
+  if(r!='cam')out.getTracks().forEach(t=>q.addTrack(t,out));
+  await q.setLocalDescription(await q.createAnswer());await gather(q);
+  ans[p.peer]=await zip(q.localDescription.sdp);await room.presence({ans})}catch(e){console.warn(e)}}
+
+/* ---------- CLIENT (téléphone ou spectateur) ---------- */
+async function connect(r,stream,vEl,st){
+ pc=new RTCPeerConnection(ICE);
+ if(stream)stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+ else{pc.addTransceiver('video',{direction:'recvonly'});pc.addTransceiver('audio',{direction:'recvonly'});pc.ontrack=e=>{vEl.srcObject=e.streams[0]}}
+ const lab={connected:'En direct',connecting:'Connexion…',failed:'Échec de connexion',disconnected:'Coupé',new:'Connexion…'};
+ pc.onconnectionstatechange=()=>{st.textContent=lab[pc.connectionState]||pc.connectionState;st.classList.toggle('ok',pc.connectionState=='connected')};
+ st.textContent="En attente de l'émetteur…";
+ await pc.setLocalDescription(await pc.createOffer());await gather(pc);
+ await room.presence({r,off:await zip(pc.localDescription.sdp)});
+ room.onPeers(()=>{const h=others().find(p=>p.presence.r=='host');if(!h)return;
+  const a=h.presence.ans&&h.presence.ans[myPeer()];
+  if(a&&!applied){applied=true;unzip(a).then(s=>pc.setRemoteDescription({type:'answer',sdp:s})).catch(e=>st.textContent='Erreur de connexion')}
+  const s=h.presence.say;if(s&&s.id!==lastSay){lastSay=s.id;if(soundOn&&r=='view'){const u=new SpeechSynthesisUtterance(s.t),v=speechSynthesis.getVoices().find(v=>v.lang.startsWith(s.l.slice(0,2)));if(v)u.voice=v;u.lang=s.l;speechSynthesis.speak(u)}}})}
+
+async function startCam(c){
+ if(!await join(c))return;show('cam');
+ $('#cStart').onclick=async()=>{let face='environment',ms;
+  const get=async f=>navigator.mediaDevices.getUserMedia({video:{facingMode:f,width:{ideal:1280},height:{ideal:720}},audio:true});
+  try{ms=await get(face)}catch(e){$('#cSt').textContent="Caméra refusée ou indisponible";return}
+  $('#cVid').srcObject=ms;$('#cStart').hidden=true;$('#cFlip').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
+  await connect('cam',ms,null,$('#cSt'));
+  $('#cFlip').onclick=async()=>{face=face=='user'?'environment':'user';try{const n=await get(face),t=n.getVideoTracks()[0];pc.getSenders().find(s=>s.track&&s.track.kind=='video').replaceTrack(t);ms.getVideoTracks().forEach(x=>x.stop());ms=n;$('#cVid').srcObject=n}catch(e){}}}}
+
+async function startView(c){
+ if(!await join(c))return;show('view');const v=$('#vVid');
+ $('#vStart').onclick=async()=>{$('#vStart').hidden=true;$('#vSound').hidden=false;$('#vRec').hidden=false;await connect('view',null,v,$('#vSt'))};
+ $('#vSound').onclick=()=>{soundOn=true;v.muted=false;v.play();$('#vSound').hidden=true;speechSynthesis.speak(new SpeechSynthesisUtterance(''))};
+ $('#vRec').onclick=()=>{if(v.srcObject)toggleRec(v.srcObject,$('#vRec'))}}
+
+$('#goHost').onclick=startHost;
+$('#goView').onclick=()=>{const c=$('#code').value.trim().toLowerCase();if(c){history.replaceState(null,'','#watch-'+c);startView(c)}};
+const m=location.hash.match(/^#(cam|watch)-([a-z0-9]{3,12})$/);
+if(m){m[1]=='cam'?startCam(m[2]):startView(m[2])}
+</script>
+</body>
+</html>
